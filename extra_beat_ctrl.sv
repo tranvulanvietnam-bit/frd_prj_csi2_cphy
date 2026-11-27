@@ -6,12 +6,12 @@ module extra_beat_ctrl(
    input                          clk                 ,
    input                          rst_n               ,
    
-   input  pixel_pkg::payload_sb_t in_data             ,
-   input  pixel_pkg::payload_sb_t mem                 ,
+   input  payload_sb_t            in_data             ,
+   input  payload_sb_t            mem                 ,
    
    input  logic                   in_valid            ,
   
-   input  logic [4:0]             payload_last_nbytes ,
+   input  logic [3:0]             payload_last_nbytes ,
    input  logic                   out_valid           ,
   
    output logic                   is_spkt             ,
@@ -22,20 +22,19 @@ module extra_beat_ctrl(
    output logic                   first_frame_sof     
     );
    logic is_last, dif_frame_flag, extra_tx_4crc;
+   beat_id_t payload_id;
    
    assign dif_frame_flag = (mem.frame_num != in_data.frame_num);
    
    assign extra_tx_4crc = 
-      (payload_last_nbytes == 5'd15) &
+      (payload_last_nbytes == 4'd15) &
       (is_last);
-   
-   logic [1:0]  payload_id;
    
    assign payload_id = in_data.payload_id;
    
-   assign is_spkt    = (payload_id == ID_SPKT     );
-   assign is_hdr     = (payload_id == ID_LPKT_HDR );
-   assign is_last    = (payload_id == ID_LPKT_LAST);
+   assign is_spkt    = (payload_id == BEAT_SHORT);
+   assign is_hdr     = (payload_id == BEAT_LONG );
+   assign is_last    = (payload_id == BEAT_LAST );
    
    always_ff @(posedge clk or negedge rst_n) begin
       if (!rst_n) begin
@@ -43,7 +42,7 @@ module extra_beat_ctrl(
       end
       else begin 
          extra_tx <= in_valid & 
-                     (extra_tx_4crc | dif_frame_flag);
+                    (extra_tx_4crc | dif_frame_flag);
       end
    end
 
@@ -59,8 +58,7 @@ module extra_beat_ctrl(
     
 //-------------------------------------------------
 // NEW FRAME event CONTROL    
-//-------------------------------------------------     
-             
+//-------------------------------------------------
    always_ff @(posedge clk or negedge rst_n) begin
       if (!rst_n) begin
          first_frame_sof <= 1'b1;

@@ -17,7 +17,7 @@ module crc_ctrl(
     input pixel_pkg::payload_sb_t in_data               ,
     input pixel_pkg::payload_sb_t mem                   ,
     
-    input logic [4:0]             payload_last_nbytes   ,
+    input logic [3:0]             payload_last_nbytes   ,
     
     output logic [15:0]           crc_sp_lph_result     ,
     output logic [15:0]           crc_lp_payload_result
@@ -43,23 +43,23 @@ module crc_ctrl(
    // Drive input for crc_lp_payload
    always_comb begin
       case (in_data.payload_id)
-        (ID_LPKT_BODY): begin
+        (BEAT_BODY): begin
            crc_lp_payload_nbytes = 5'd16;
            crc_lp_payload_first  = 1'b0; // no reset 
            crc_lp_payload_input  = in_data.pixel[127:0];
         end
-        (ID_LPKT_HDR): begin
+        (BEAT_LONG): begin
            crc_lp_payload_nbytes = 5'd8;
            crc_lp_payload_first  = 1'b1; // reset 
            crc_lp_payload_input  = 128'(in_data.pixel[63:0]);
         end
-        (ID_SPKT): begin
+        (BEAT_SHORT): begin
            crc_lp_payload_nbytes = 5'd0;
            crc_lp_payload_first  = 1'b1; // reset 
            crc_lp_payload_input  = {128{1'b0}};
         end
-        (ID_LPKT_LAST): begin
-           crc_lp_payload_nbytes = payload_last_nbytes[4:0];
+        (BEAT_LAST): begin
+           crc_lp_payload_nbytes = payload_last_nbytes[3:0];
            crc_lp_payload_first  = 1'b0; // no reset
            crc_lp_payload_input  = in_data[127:0];
         end
@@ -74,12 +74,12 @@ module crc_ctrl(
    // Drive input for crc_sp_lph
    always_comb begin
       case (in_data.payload_id)
-        (ID_LPKT_BODY): begin
+        (BEAT_BODY): begin
            crc_sp_lph_nbytes = 5'd0;          
            crc_sp_lph_first  = 1'b1; // reset 
            crc_sp_lph_input  = {128{1'b0}};   
         end
-        (ID_LPKT_HDR): begin
+        (BEAT_LONG): begin
            crc_sp_lph_nbytes = 5'd4;
            crc_sp_lph_first  = 1'b1;
            crc_sp_lph_input  = 128'({ // lpkt_hdr
@@ -87,7 +87,7 @@ module crc_ctrl(
               in_data.data_id[5:0], 
               in_data.word_count[15:0]});
         end
-        (ID_SPKT): begin
+        (BEAT_SHORT): begin
            if (first_frame_sof) begin
               crc_sp_lph_nbytes = 5'd4;
               crc_sp_lph_first  = 1'b1;
@@ -113,7 +113,7 @@ module crc_ctrl(
               end
            end
         end
-        (ID_LPKT_LAST): begin
+        (BEAT_LAST): begin
            crc_sp_lph_nbytes = 5'd0;         
            crc_sp_lph_first  = 1'b1; // reset
            crc_sp_lph_input  = {128{1'b0}};  

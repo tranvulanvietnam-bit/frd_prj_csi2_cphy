@@ -1,14 +1,16 @@
 `timescale 1ns / 1ps
 
+import pixel_pkg::*;
+
 module Input_Packing (
-   input  logic                                 clk,
-   input  logic                                 rst_n,
-   input  logic                                 in_hsync_rise,
-   input  logic                                 in_vid_en,
-   input  pixel_pkg::video_interface_t          in_data,
+   input  logic              clk           ,
+   input  logic              rst_n         ,
+   input  logic              in_hsync_rise ,
+   input  logic              in_vid_en     ,
+   input  video_interface_t  in_data       ,
    
-   output pixel_pkg::video_interface_t          out_data,
-   output logic                                 out_valid
+   output video_interface_t  out_data      ,
+   output logic              out_valid
 );
 
    logic        is_raw20, en_pixel_store, is_mono;
@@ -23,9 +25,9 @@ module Input_Packing (
    
    assign en_pixel_store = is_raw20 & is_mono;
    
-   // -------------------------------------------
-   // INPUT WRITE 
-   // -------------------------------------------
+// -------------------------------------------
+// INPUT WRITE 
+// -------------------------------------------
    always_ff @(posedge clk or negedge rst_n) begin
       if (!rst_n) begin
          count       <= 1'b0;
@@ -45,9 +47,9 @@ module Input_Packing (
       end
    end
 
-   // -------------------------------------------
-   // Output Control
-   // -------------------------------------------
+// -------------------------------------------
+// Output Control
+// -------------------------------------------
 //   datatyppe | pixelmode | count | 
 //   raw20     | mono      | 0     | pixel store <= input
 //   raw20     | mono      | 1     | output = {store, input}
@@ -61,9 +63,9 @@ module Input_Packing (
       (!is_mono | !is_raw20 | count);
    
    assign out_valid = is_valid_tx_px;
-   // -------------------------------------------
-   // Output Data select decide by MODE and datatype
-   // -------------------------------------------
+// -------------------------------------------
+// Output Data select decide by MODE and datatype
+// -------------------------------------------
    always_comb begin
       packed_pixel = '0;
       if (!en_pixel_store) begin // not (RAW20 and MONO)
@@ -81,9 +83,9 @@ module Input_Packing (
            packed_pixel[9:2]  , 
            packed_pixel[19:12]}) : 
       packed_pixel; 
-   // -------------------------------------------
-   // Bybass metadata
-   // -------------------------------------------  
+// -------------------------------------------
+// Bybass metadata
+// -------------------------------------------  
    assign out_data.pixel_mode = in_data.pixel_mode;
    assign out_data.data_id    = in_data.data_id;
    assign out_data.word_count = in_data.word_count;

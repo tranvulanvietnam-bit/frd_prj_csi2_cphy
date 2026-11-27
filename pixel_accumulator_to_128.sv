@@ -1,27 +1,27 @@
 `timescale 1ns / 1ps
 
 module pxl_accumulator_128bits (
-   input  logic                              clk,
-   input  logic                              rst_n,
+   input  logic              clk          ,
+   input  logic              rst_n        ,
+ 
+   input  video_interface_t  in_data      ,
+   input  logic              in_valid     ,
   
-   input  pixel_pkg::video_interface_t       in_data,
-   input  logic                              in_valid,
-   
-   input  logic                              in_vid_en,
-   input  logic                              posedge_vsync,
+   input  logic              in_vid_en    ,
+   input  logic              posedge_vsync,
 
-   output pixel_pkg::payload_sb_t out_data,
-   output logic                              out_valid
+   output payload_sb_t       out_data     ,
+   output logic              out_valid
 );
 
    import pixel_pkg::*;
    
-   localparam int         ACCU_W       = 120;
+   localparam int ACCU_W = 120;
   
    logic [39:0]            in_pixel;
    logic [127:0]           out_pixel;
 
-   logic [1:0]             payload_id;
+   beat_id_t               payload_id;
    logic [ACCU_W-1:0]      accum, accum_next;
    logic [7:0]             bit_count, bit_count_next;
    logic [7:0]             total_bits;
@@ -128,16 +128,16 @@ module pxl_accumulator_128bits (
    // payload_id determine
    // -------------------------------------------
    always_comb begin
-      payload_id = ID_LPKT_BODY;
+      payload_id = BEAT_BODY;
       if (posedge_vsync) begin
-         payload_id = ID_SPKT;
+         payload_id = BEAT_SHORT;
       end
       else if (lp_hdr_out_valid) begin
          // Bypass input pixel to output
-         payload_id = ID_LPKT_HDR;
+         payload_id = BEAT_LONG;
       end
       else if (negedge_vid_en) begin
-         payload_id = ID_LPKT_LAST;
+         payload_id = BEAT_LAST;
       end
    end
    

@@ -2,7 +2,7 @@
 
 import pixel_pkg::*;
 
-module top_pixel_layer(
+module pixel_layer(
    input  logic                        clk       ,
    input  logic                        rst_n     ,
    
@@ -18,9 +18,9 @@ module top_pixel_layer(
     logic pre_hsync, hsync_rise;
     logic pre_vsync, vsync_rise;
     
-    pixel_pkg::video_interface_t data_input_packing_to_pxl_accumulator;
-       
-    logic                        valid_input_packing_to_pxl_accumulator;
+    video_interface_t data_input_packing_to_pxl_accumulator;
+      
+    logic             valid_input_packing_to_pxl_accumulator;
     
 // -------------------------------------------
 // HSYNC RISE EVENT CREATE

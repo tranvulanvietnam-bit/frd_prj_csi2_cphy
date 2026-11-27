@@ -3,19 +3,19 @@
 import pixel_pkg::*;
 
 module output_pack(
-    input pixel_pkg::payload_sb_t in_data,
-    input pixel_pkg::payload_sb_t mem,
-    
-    input logic [4:0]             payload_last_nbytes,
+    input payload_sb_t in_data,
+    input payload_sb_t mem,
+   
+    input logic [3:0]  payload_last_nbytes,
 
-    input logic                   extra_tx,
-    input logic                   is_spkt_sof,
-    input logic                   first_frame_sof,
+    input logic        extra_tx,
+    input logic        is_spkt_sof,
+    input logic        first_frame_sof,
 
-    input logic [15:0]            crc_sp_lph_result,
-    input logic [15:0]            crc_lp_payload_result,
-    
-    output pixel_pkg::fifo2dld_t  out_data
+    input logic [15:0] crc_sp_lph_result,
+    input logic [15:0] crc_lp_payload_result,
+  
+    output fifo2dld_t  out_data
     );
     
 logic [15:0] frame_end_num;
@@ -31,11 +31,11 @@ assign last_14_or_15 = &payload_last_nbytes[3:1];
 assign frame_end_num = (extra_tx)? 
                        mem.frame_num[15:0] - 1'b1 :
                        mem.frame_num[15:0];
-                       
+                      
 always_comb begin
    case (mem.payload_id) 
-   ID_SPKT: begin
-      out_data.payload_id = ID_SPKT;
+   BEAT_SHORT: begin
+      out_data.payload_id = BEAT_SHORT;
       out_data.nbytes     = 5'd6;
       
       if (is_spkt_sof | first_frame_sof) begin
@@ -43,15 +43,15 @@ always_comb begin
             RES, vc[1:0], SP_DT_FS,   
             mem.frame_num[15:0],  
             crc_sp_lph_result[15:0]});
-      end else begin
+      end else begin               // 
          out_data.pixel = 128'({
             RES, vc[1:0], SP_DT_FE, 
             frame_end_num[15:0],
             crc_sp_lph_result[15:0]});
       end
    end
-   ID_LPKT_HDR: begin
-      out_data.payload_id = ID_LPKT_HDR;
+   BEAT_LONG: begin
+      out_data.payload_id = BEAT_LONG;
       out_data.nbytes     = 5'd6;
       out_data.pixel      = 128'({
          RES, vc[1:0], mem.data_id[5:0], 
@@ -59,39 +59,41 @@ always_comb begin
          crc_sp_lph_result[15:0],
          mem.pixel[63:0]}); 
    end
-   ID_LPKT_BODY: begin
-      out_data.payload_id = ID_LPKT_BODY;
+   BEAT_BODY: begin
+      out_data.payload_id = BEAT_BODY;
       out_data.nbytes     = 5'd16;
       out_data.pixel      = mem.pixel;
    end
-   ID_LPKT_LAST: begin
+   BEAT_LAST: begin
       if (last_14_or_15) begin
          if (payload_last_nbytes[0]) begin // payload_last_nbytes == 4'd15
             if (extra_tx) begin
-               out_data.payload_id = ID_LPKT_BODY;
+               out_data.payload_id = BEAT_BODY;
                out_data.nbytes     = 5'd16;
                out_data.pixel      = {
                   crc_lp_payload_result[7:0],
                   mem.pixel[119:0]};
             end else begin
-               out_data.payload_id = ID_LPKT_LAST;
+               out_data.payload_id = BEAT_LAST;
                out_data.nbytes     = 5'd1;
                out_data.pixel      = 128'(crc_lp_payload_result[15:8]);
             end
          end else begin // payload_last_nbytes == 4'd14
-            out_data.payload_id = ID_LPKT_LAST;
+            out_data.payload_id = BEAT_LAST;
             out_data.nbytes     = 5'd16;
             out_data.pixel      = {
                crc_lp_payload_result[15:0],
                mem.pixel[111:0]};
          end
       end else begin
-         out_data.payload_id = ID_LPKT_LAST;
+         out_data.payload_id = BEAT_LAST;
          out_data.nbytes     = 
-            5'(payload_last_nbytes[4:0] + 5'd2);
+            {1'b0, (payload_last_nbytes[3:0] + 4'd2)};
+         // payload_last_nbytes[3:0], 3'b000 == payload_last_nbytes * 8
          out_data.pixel      = 
             mem.pixel |
-            (128'(crc_lp_payload_result) << (payload_last_nbytes * 8));
+            (128'(crc_lp_payload_result) 
+            << {payload_last_nbytes[3:0], 3'b000});
       end
    end
    default: begin
@@ -99,5 +101,5 @@ always_comb begin
    end
    endcase
 end
-                      
+                     
 endmodule

@@ -2,22 +2,22 @@
 
 import pixel_pkg::*;
 
-module top_application_layer (
-   input  logic        clk,
-   input  logic        rst_n,
+module application_layer (
+   input  logic        clk       ,
+   input  logic        rst_n     ,
   
-   input  payload_sb_t in_data,
-   input  logic        in_valid,
-   output logic        in_ready,
+   input  payload_sb_t in_data   ,
+   input  logic        in_valid  ,
+   output logic        in_ready  ,
   
    output fifo2dld_t   out_data  ,
    output logic        out_valid ,
    input  logic        out_ready   
 );
 
-payload_sb_t decode2crc_data ;
-logic        decode2crc_valid;
-logic        decode2crc_ready;
+payload_sb_t decode2crc_data  ;
+logic        decode2crc_valid ;
+logic        decode2crc_ready ;
 
 mem_register u_decode (
   .clk       (clk      ),
