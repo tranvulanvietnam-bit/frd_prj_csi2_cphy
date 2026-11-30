@@ -1,21 +1,3 @@
-//   typedef struct packed {
-//      logic                   pixel_mode; //1:MONO, 0: DUAL
-//      logic [5:0]             data_id;
-//      logic [15:0]            word_count;
-//      logic [15:0]            frame_num;
-//      logic [15:0]            line_num;
-//      logic [39:0]            pixel;
-//   } video_interface_t;
-
-//   typedef struct packed {
-//      logic        lof              ; // end of LAST frame
-//      logic [15:0] vertical_porch   ; 
-//      logic [15:0] horizontal_porch ;
-//      logic        pixel_mode       ;      //1:MONO, 0: DUAL
-//      logic [5:0]  data_id          ;
-//      logic [15:0] word_count       ;
-//      logic        sof              ;
-//   } axi_tuser_t;
 
 import pixel_pkg::*;   
 
@@ -39,8 +21,9 @@ module axis_to_native_video (
     logic        in_handshake;
     
     logic [15:0] v_porch_cnt, h_porch_cnt; 
-    logic [15:0] total_beats_per_line, active_beats_per_line;
-    
+    logic [15:0] total_beats_per_line;
+    logic [14:0] active_beats_per_line;
+    logic [13:0] raw20_pair_count; // num beats per line if RAW20 DUAL
     // FSM
    typedef enum logic [2:0] {
        WAIT_SOF     ,
@@ -56,32 +39,35 @@ module axis_to_native_video (
  //---------------------------------------------------------------------
  // Vertical Blanking Calculation
  //---------------------------------------------------------------------
-    // vertical blanking for active pixel part
-    always_comb begin
-       active_beats_per_line = '0;
-       case ({s_axis_tuser.pixel_mode, s_axis_tuser.data_id})
-          {1'b1, DATATYPE_IS_RAW20}: begin
-             active_beats_per_line = (s_axis_tuser.word_count / 5) * 2;
-          end
-          {1'b0, DATATYPE_IS_RAW20}: begin
-             active_beats_per_line = s_axis_tuser.word_count / 5;
-          end
-          {1'b1, DATATYPE_IS_RGB565}: begin
-             active_beats_per_line = s_axis_tuser.word_count / 2;
-          end
-          {1'b0, DATATYPE_IS_RGB565}: begin
-             active_beats_per_line = s_axis_tuser.word_count / 4;
-          end
-       endcase
-    end
+   // vertical blanking for active pixel part
+   assign raw20_pair_count = 14'(s_axis_tuser.word_count / 16'd5);
     
-    assign total_beats_per_line = 
-       s_axis_tuser.horizontal_porch * 2 + active_beats_per_line;
+   always_comb begin
+      case ({s_axis_tuser.pixel_mode, s_axis_tuser.data_id})
+         {1'b1, DATATYPE_IS_RAW20}:  // RAW20 MONO: raw20_pair_count * 2
+            active_beats_per_line[14:0] = {raw20_pair_count, 1'b0};
+   
+         {1'b0, DATATYPE_IS_RAW20}:  // RAW20 DUAL: raw20_pair_count
+            active_beats_per_line[14:0] = {1'b0, raw20_pair_count};
+   
+         {1'b1, DATATYPE_IS_RGB565}: // RGB565 MONO: word_count / 2
+            active_beats_per_line[14:0] = s_axis_tuser.word_count[15:1];
+   
+         {1'b0, DATATYPE_IS_RGB565}: // RGB565 DUAL: word_count / 4
+            active_beats_per_line[14:0] = {1'b0, s_axis_tuser.word_count[15:2]};
+   
+         default:
+            active_beats_per_line = '0;
+      endcase
+   end
+    
+   assign total_beats_per_line = 
+      s_axis_tuser.horizontal_porch * 2 + active_beats_per_line;
     
 //---------------------------------------------------------------------    
 // HANDSHAKE to AXI4-stream Control    
 //---------------------------------------------------------------------
-    assign s_axis_tready = reset_n && (state == ACCEPT_BEAT);
+    assign s_axis_tready = (state == ACCEPT_BEAT);
     
     assign in_handshake = s_axis_tvalid && s_axis_tready;
 

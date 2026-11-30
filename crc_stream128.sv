@@ -10,7 +10,7 @@ module crc16_stream_128 (
     input  logic         in_first,
 
     // Number of valid bytes: 0 to 16
-    input  logic [5:0]   valid_bytes,
+    input  logic [4:0]   valid_bytes,
 
     output logic [15:0]  crc_out
 );
@@ -29,7 +29,7 @@ module crc16_stream_128 (
     function automatic logic [15:0] calc_crc16 (
         input logic [15:0]  crc_in,
         input logic [127:0] data_in,
-        input logic [5:0]   byte_count
+        input logic [4:0]   byte_count
     );
         logic [15:0] crc;
 

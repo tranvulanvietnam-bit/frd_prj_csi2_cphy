@@ -14,8 +14,8 @@ module crc_ctrl(
     input logic                   is_spkt               ,
     input logic                   is_hdr                ,
     
-    input pixel_pkg::payload_sb_t in_data               ,
-    input pixel_pkg::payload_sb_t mem                   ,
+    input payload_sb_t            in_data               ,
+    input payload_sb_t            mem                   ,
     
     input logic [3:0]             payload_last_nbytes   ,
     
@@ -24,12 +24,12 @@ module crc_ctrl(
     );
    logic [127:0] crc_sp_lph_input;
    logic         crc_sp_lph_valid;
-   logic [5:0]   crc_sp_lph_nbytes; // value from 0 to 16 
+   logic [4:0]   crc_sp_lph_nbytes; // value from 0 to 16 
    logic         crc_sp_lph_first; // crc_base = in_first ? RESET : NO_RESET;   
    
    logic [127:0] crc_lp_payload_input;
    logic         crc_lp_payload_valid;
-   logic [5:0]   crc_lp_payload_nbytes; // value from 0 to 16 
+   logic [4:0]   crc_lp_payload_nbytes; // value from 0 to 16 
    logic         crc_lp_payload_first; // crc_base = in_first ? RESET : NO_RESET;
     
    assign crc_lp_payload_valid = in_valid & 
@@ -42,6 +42,10 @@ module crc_ctrl(
    
    // Drive input for crc_lp_payload
    always_comb begin
+      crc_lp_payload_nbytes = 5'd0;         
+      crc_lp_payload_first  = 1'b1; // reset
+      crc_lp_payload_input  = {128{1'b0}};  
+      
       case (in_data.payload_id)
         (BEAT_BODY): begin
            crc_lp_payload_nbytes = 5'd16;
@@ -59,20 +63,19 @@ module crc_ctrl(
            crc_lp_payload_input  = {128{1'b0}};
         end
         (BEAT_LAST): begin
-           crc_lp_payload_nbytes = payload_last_nbytes[3:0];
+           crc_lp_payload_nbytes = {1'b0, payload_last_nbytes[3:0]};
            crc_lp_payload_first  = 1'b0; // no reset
            crc_lp_payload_input  = in_data[127:0];
-        end
-        default: begin
-           crc_lp_payload_nbytes = 5'd0;         
-           crc_lp_payload_first  = 1'b1; // reset
-           crc_lp_payload_input  = {128{1'b0}};     
         end
       endcase
    end
    
    // Drive input for crc_sp_lph
    always_comb begin
+      crc_sp_lph_nbytes = 5'd0;         
+      crc_sp_lph_first  = 1'b1; // reset
+      crc_sp_lph_input  = {128{1'b0}};  
+      
       case (in_data.payload_id)
         (BEAT_BODY): begin
            crc_sp_lph_nbytes = 5'd0;          
@@ -114,11 +117,6 @@ module crc_ctrl(
            end
         end
         (BEAT_LAST): begin
-           crc_sp_lph_nbytes = 5'd0;         
-           crc_sp_lph_first  = 1'b1; // reset
-           crc_sp_lph_input  = {128{1'b0}};  
-        end
-        default: begin
            crc_sp_lph_nbytes = 5'd0;         
            crc_sp_lph_first  = 1'b1; // reset
            crc_sp_lph_input  = {128{1'b0}};  

@@ -16,7 +16,7 @@ module pxl_accumulator_128bits (
 
    import pixel_pkg::*;
    
-   localparam int ACCU_W = 120;
+   localparam int ACCU_W = int'(120);
   
    logic [39:0]            in_pixel;
    logic [127:0]           out_pixel;

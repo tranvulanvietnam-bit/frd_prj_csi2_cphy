@@ -25,6 +25,8 @@ module mem_register(
       end
    end
    
+   // no rst_n need because in_valid is rd_pop of cdc_fifo_top
+   // rd_pop = 0 after !rst_n bcs fifo is empty
    always_ff @(posedge clk) begin
       out_valid <= in_valid;
    end

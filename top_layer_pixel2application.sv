@@ -1,21 +1,5 @@
 `timescale 1ns / 1ps
 
-//module axis_to_native_video (
-//    input  logic             clk           ,
-//    input  logic             reset_n       ,
-
-//    input  logic [39:0]      s_axis_tdata  ,
-//    input  logic             s_axis_tvalid ,
-//    output logic             s_axis_tready ,
-//    input  axi_tuser_t       s_axis_tuser  , // TUSER[0]: SOF
-//    input  logic             s_axis_tlast  , // EOL
-
-//    output logic             hsync         ,
-//    output logic             vsync         ,
-//    output logic             vid_en        ,
-//    output video_interface_t native_data
-//);
-
 import pixel_pkg::*;
 
 module top_layer_pixel2application #(

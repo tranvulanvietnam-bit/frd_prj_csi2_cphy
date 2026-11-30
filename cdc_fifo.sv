@@ -19,10 +19,10 @@
 );
    // SELECT FIFO_DEPTH >= 4
    // DEFAULT ADDR_W = 4 FOR FIFO_DEPTH = 8
-    localparam int ADDR_W = (FIFO_DEPTH > 1) ?
-                            $clog2(FIFO_DEPTH) : 1;
+    localparam int ADDR_W = int'((FIFO_DEPTH > 1) ?
+                                 ($clog2(FIFO_DEPTH)) : 1);
                             
-    localparam int PTR_W  = ADDR_W + 1;
+    localparam int PTR_W  = int'(ADDR_W + 1);
     
    // wr_bin is fifo wr_addr, 
    // wr_gray sent to rd clock domain to know if empty -> read control
@@ -177,13 +177,14 @@ module cdc_fifo_mem #(
     parameter int FIFO_DEPTH = 8,
     parameter int ADDR_W     = 3
 )(
-    input  logic                   wr_clk,
+    input  logic                   wr_clk ,
     input  logic                   wr_push,
     input  logic [ADDR_W-1:0]      wr_addr,
     input  pixel_pkg::payload_sb_t wr_data,
 
-    input  logic                   rd_pop,
+    input  logic                   rd_pop ,
     input  logic [ADDR_W-1:0]      rd_addr,
+    
     output pixel_pkg::payload_sb_t rd_data
 );
     pixel_pkg::payload_sb_t mem [0:FIFO_DEPTH-1];
