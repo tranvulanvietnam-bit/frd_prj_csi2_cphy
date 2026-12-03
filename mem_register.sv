@@ -8,13 +8,10 @@ module mem_register(
  
    input  payload_sb_t in_data   ,
    input  logic        in_valid  ,
-   output logic        in_ready  ,
  
    output payload_sb_t out_data  ,
-   output logic        out_valid ,
-   input  logic        out_ready
+   output logic        out_valid 
 );
-   assign in_ready = 1'b1;
    
    // write data from cdc    
    always_ff @(posedge clk or negedge rst_n) begin

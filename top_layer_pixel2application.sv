@@ -110,7 +110,6 @@ module top_layer_pixel2application #(
      
      .out_data  (cdc2application_data  ),
      .out_valid (cdc2application_valid ),
-     .out_ready (cdc2application_ready ),
      .empty     (cdc_empty             )
    );
    
@@ -119,8 +118,7 @@ module top_layer_pixel2application #(
      .rst_n     (sync_app_rst_n        ),  
      
      .in_data   (cdc2application_data  ), 
-     .in_valid  (cdc2application_valid ), 
-     .in_ready  (cdc2application_ready ), 
+     .in_valid  (cdc2application_valid ),  
      
      .out_data  (out_data              ),
      .out_valid (out_valid             ),

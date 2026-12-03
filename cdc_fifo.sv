@@ -14,7 +14,6 @@
 
     output pixel_pkg::payload_sb_t            out_data  ,
     output logic                              out_valid ,
-    input  logic                              out_ready ,
     output logic                              empty
 );
    // SELECT FIFO_DEPTH >= 4
@@ -57,7 +56,7 @@
 //--------------------------------------
 // read output control signal
 //--------------------------------------
-   assign rd_pop = !empty & out_ready;
+   assign rd_pop = !empty;
 
 //--------------------------------------
 // WRITE FIFO wth parameterized depth

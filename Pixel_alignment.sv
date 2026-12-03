@@ -3,17 +3,17 @@
 import pixel_pkg::*;
 
 module pixel_layer(
-   input  logic                        clk       ,
-   input  logic                        rst_n     ,
-   
-   input  logic                        in_vsync  ,
-   input  logic                        in_hsync  ,
-   input  logic                        in_vid_en ,
-   
-   input  pixel_pkg::video_interface_t in_data   ,
-   
-   output pixel_pkg::payload_sb_t      out_data  ,
-   output logic                        out_valid
+   input  logic             clk       ,
+   input  logic             rst_n     ,
+ 
+   input  logic             in_vsync  ,
+   input  logic             in_hsync  ,
+   input  logic             in_vid_en ,
+ 
+   input  video_interface_t in_data   ,
+ 
+   output payload_sb_t      out_data  ,
+   output logic             out_valid
     );
     logic pre_hsync, hsync_rise;
     logic pre_vsync, vsync_rise;
